@@ -40,3 +40,12 @@ The AI always says it is an AI calling on your behalf and never claims to be hum
 - WhatsApp Web changes can break the audio hooks.
 
 Companion project: [whatsapp-ai-caller](https://github.com/Fais1994/whatsapp-ai-caller) (Chrome extension).
+
+## License and credit
+
+Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Faissal El Idrissi.
+If you redistribute this project or build on it, keep the attribution in [NOTICE](NOTICE).
+To cite it, use GitHub's "Cite this repository" button (from [CITATION.cff](CITATION.cff)).
+
+Offline models downloaded by the app at runtime (Vosk speech models, Qwen 2.5 1.5B Instruct) are
+distributed under their own licenses by their authors.

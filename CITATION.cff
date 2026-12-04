@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use or build on this software, please cite it as below."
+title: "WA AI Caller for Android"
+authors:
+  - family-names: "El Idrissi"
+    given-names: "Faissal"
+    affiliation: "The Ohio State University, Center for Automotive Research"
+repository-code: "https://github.com/Fais1994/wa-ai-caller-android"
+url: "https://github.com/Fais1994/wa-ai-caller-android"
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-04"
+abstract: "An Android app that runs WhatsApp Web in a WebView and lets an AI voice handle WhatsApp voice calls, using either on-device models (Vosk speech recognition, Qwen 2.5 1.5B via MediaPipe, Android text-to-speech) or Gemini Live."
+keywords:
+  - whatsapp
+  - android
+  - on-device-ai
+  - speech-recognition
+  - gemini-live
