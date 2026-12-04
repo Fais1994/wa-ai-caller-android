@@ -26,6 +26,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -76,6 +78,7 @@ class MainActivity : AppCompatActivity(), CallBrain.Listener {
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         statusView = TextView(this).apply { setTextColor(Color.parseColor("#E9EDEF")); textSize = 12f; text = "Idle" }
         header.addView(statusView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(button("⟳") { web.reload() })
         header.addView(button("⚙") { startActivity(Intent(this, SettingsActivity::class.java)) })
         header.addView(button("▾") { panelBody.visibility = if (panelBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE })
         panel.addView(header)
@@ -137,8 +140,20 @@ class MainActivity : AppCompatActivity(), CallBrain.Listener {
             // WhatsApp Web only serves desktop browsers: present as desktop Chrome of the same version.
             val ver = Regex("Chrome/([\\d.]+)").find(userAgentString)?.groupValues?.get(1) ?: "131.0.0.0"
             userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$ver Safari/537.36"
+            // Client Hints (Sec-CH-UA-*) must say desktop Windows too, or WhatsApp sees Android.
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+                val major = ver.substringBefore('.')
+                fun brand(b: String, maj: String, full: String) = UserAgentMetadata.BrandVersion.Builder()
+                    .setBrand(b).setMajorVersion(maj).setFullVersion(full).build()
+                WebSettingsCompat.setUserAgentMetadata(this, UserAgentMetadata.Builder()
+                    .setBrandVersionList(listOf(brand("Chromium", major, ver), brand("Google Chrome", major, ver), brand("Not?A_Brand", "99", "99.0.0.0")))
+                    .setFullVersion(ver).setPlatform("Windows").setPlatformVersion("15.0.0")
+                    .setArchitecture("x86").setBitness(64).setModel("").setMobile(false).setWow64(false)
+                    .build())
+            }
         }
 
+        val uaShim = assets.open("ua-shim.js").bufferedReader().readText()
         val hook = assets.open("page-hook.js").bufferedReader().readText()
         val bridge = assets.open("app-bridge.js").bufferedReader().readText()
 
@@ -152,6 +167,7 @@ class MainActivity : AppCompatActivity(), CallBrain.Listener {
             Toast.makeText(this, "This Android System WebView is too old: update it from the Play Store.", Toast.LENGTH_LONG).show()
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(web, uaShim, setOf(origin))
             WebViewCompat.addDocumentStartJavaScript(web, hook, setOf(origin))
             WebViewCompat.addDocumentStartJavaScript(web, bridge, setOf(origin))
             usedDocStart = true
@@ -160,7 +176,7 @@ class MainActivity : AppCompatActivity(), CallBrain.Listener {
         web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                 proxies.clear()
-                if (!usedDocStart && url?.startsWith(origin) == true) { view.evaluateJavascript(hook, null); view.evaluateJavascript(bridge, null) }
+                if (!usedDocStart && url?.startsWith(origin) == true) { view.evaluateJavascript(uaShim, null); view.evaluateJavascript(hook, null); view.evaluateJavascript(bridge, null) }
             }
             override fun onPageFinished(view: WebView, url: String?) {
                 if (!usedDocStart && url?.startsWith(origin) == true) { view.evaluateJavascript(hook, null); view.evaluateJavascript(bridge, null) }
